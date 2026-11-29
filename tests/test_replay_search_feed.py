@@ -12,7 +12,7 @@ from aiohttp import web
 from features.replays import feed, search
 from services import replay_renderer as renderer
 from services import replay_site as site
-from tests.test_accounts_service import URL, _sql, fresh_db  # noqa: F401
+from tests.test_accounts_legacy import URL, _sql, fresh_db  # noqa: F401
 
 ROW = {
     "id": "1234567", "cycle": 6, "mapid": "77", "mapname": "Simple 1v1", "mode": "ard",
@@ -131,7 +131,7 @@ def test_pages_of_ten_from_site_pages_of_twenty(monkeypatch):
 
 
 def test_whose(monkeypatch):
-    async def accounts_of(discord_id):
+    async def accounts_of(discord_id, *, viewer):
         return [{"bonk_username": "The Saucy Tulip"}, {"bonk_username": "Tulip Alt"}] if discord_id == 1 else []
 
     monkeypatch.setattr(search.accounts, "accounts_of", accounts_of)
@@ -142,7 +142,7 @@ def test_whose(monkeypatch):
     assert asyncio.run(search.whose(interaction, None, None)) == (["The Saucy Tulip", "Tulip Alt"], "Your replays")
     assert asyncio.run(search.whose(interaction, None, " Somepoop ")) == (["Somepoop"], "Replays with Somepoop")
     assert "hasn't linked" in asyncio.run(search.whose(interaction, other, None))
-    assert "/link" in asyncio.run(search.whose(SimpleNamespace(user=other), None, None))
+    assert "/connect" in asyncio.run(search.whose(SimpleNamespace(user=other), None, None))
 
 
 class FakeResponse:
@@ -183,7 +183,7 @@ class FakeInteraction:
 def test_against_uses_the_main_account_and_both_names(monkeypatch):
     asked = []
 
-    async def accounts_of(discord_id):
+    async def accounts_of(discord_id, *, viewer):
         return [{"bonk_username": "The Saucy Tulip"}, {"bonk_username": "Tulip Alt"}]
 
     async def fake_search(params):

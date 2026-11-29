@@ -34,7 +34,7 @@ def ref(name):
 def world(monkeypatch):
     sent = []
 
-    async def accounts_of(discord_id):
+    async def accounts_of(discord_id, *, viewer):
         return [{"bonk_username": n} for n in MINE] if discord_id == 1 else []
 
     async def fetch(link):

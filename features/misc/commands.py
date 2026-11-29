@@ -27,7 +27,7 @@ TOPICS = [
         (
             "BonxBot runs the Bonkverse Discord: **Bonx** (our currency), **skin tier votes**, "
             "the **regions of Orbana**, and **bonk.io account links**.\n\n"
-            "New? Claim `/daily`, link your bonk.io account with `/link`, "
+            "New? Claim `/daily`, link your bonk.io account with `/connect`, "
             "and pick a region after reading `/orbana`.\n\n"
             "Pick a topic below for its commands."
         ),
@@ -84,7 +84,7 @@ TOPICS = [
         )
         + f"\n\nVote S–F on skins in the voting channel. Your first vote on a skin earns "
         f"**{VOTE_REWARD} Bonx**; changing it costs {VOTE_CHANGE_TAX}. "
-        "Skins are credited to your linked bonk.io account, so `/link` first.",
+        "Skins are credited to your linked bonk.io account, so `/connect` first.",
     ),
     (
         "regions", "🌍", "Regions", "Orbana, ranks, the Region Cup",
@@ -101,12 +101,13 @@ TOPICS = [
     (
         "accounts", "🔗", "bonk.io accounts", "Linking, alts, who's who",
         _lines(
-            ("/link <bonk.io name>", (
-                "Prove an account is yours with a friend request. Run it again to add an alt."
+            ("/connect <code>", (
+                "Link your bonk.io accounts. Sign in on bonkverse.io and get the code "
+                "under Settings → Discord. Your alts there come along."
             )),
             ("/accounts", "Your linked accounts."),
-            ("/setmain <name>", "Choose the account skins are credited to."),
-            ("/unlink <name>", "Remove a linked account."),
+            ("/switch <name>", "Choose the account Discord uses: skins are credited to it."),
+            ("/equip <skin id> [slot]", "Wear a Bonkverse skin on bonk.io."),
             ("/whois [member] [name]", "Who's who between Discord and bonk.io."),
         ),
     ),

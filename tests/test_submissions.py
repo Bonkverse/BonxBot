@@ -9,7 +9,7 @@ import pytest
 
 from features.skins import browse, cards
 from features.skins import submissions as subs
-from tests.test_accounts_service import TULIP, URL, _sql, fresh_db  # noqa: F401
+from tests.test_accounts_legacy import TULIP, URL, _sql, fresh_db  # noqa: F401
 
 OTHER = 222
 ENDS = datetime(2026, 11, 1, 12, 0)  # noqa: DTZ001 - the database stores naive UTC

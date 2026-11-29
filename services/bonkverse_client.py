@@ -101,6 +101,8 @@ class SiteReply:
     data: dict | None = None
     error: str | None = None  # Bonkverse's error code, or "unreachable"
     detail: str = ""  # the map decoder's explanation, on map_rejected
+    retry_after: int | None = None  # seconds, on rate_limited
+    account: str | None = None  # the bonk.io name, on /equip's not_connected
 
     @property
     def ok(self):
@@ -134,7 +136,14 @@ async def _read(method: str, path: str, *, params=None, body=None, timeout=None)
     if isinstance(data, dict) and data.get("ok") and isinstance(data.get("data"), dict):
         return SiteReply(data=data["data"])
     if isinstance(data, dict) and data.get("error"):
-        return SiteReply(error=str(data["error"]), detail=str(data.get("detail") or ""))
+        retry_after = data.get("retry_after")
+        account = data.get("account")
+        return SiteReply(
+            error=str(data["error"]),
+            detail=str(data.get("detail") or ""),
+            retry_after=retry_after if isinstance(retry_after, int) and retry_after > 0 else None,
+            account=account if isinstance(account, str) else None,
+        )
     return SiteReply(error="unreachable")
 
 
@@ -181,3 +190,47 @@ async def latest_skins(after: int | None = None, limit: int = 10) -> SiteReply:
     if after is not None:
         params["after"] = str(after)
     return await _read("GET", "skins/latest/", params=params)
+
+
+# --- Discord links (/api/bot/discord/…, RFC-0003 phase 7) ------------------------
+#
+# Links live on bonkverse.io: a member gets a code in Settings and runs
+# /connect. Errors: invalid_code, code_expired, try_again, not_linked,
+# not_your_account; /equip adds invalid_skin, skin_not_found, not_connected,
+# wear_in_progress, rate_limited (+ retry_after), avatar_too_big, unavailable,
+# rejected.
+
+EQUIP_TIMEOUT = aiohttp.ClientTimeout(total=45)  # the site asks bonk.io first
+
+
+async def discord_person(discord_user_id: int, viewer: int | None) -> SiteReply:
+    """A member's accounts, as `viewer` may see them (/whois @member)."""
+    params = {"viewer": str(int(viewer))} if viewer is not None else None
+    return await _read("GET", f"discord/{int(discord_user_id)}/", params=params)
+
+
+async def discord_by_account(username: str) -> SiteReply:
+    """The member behind a bonk.io name (/whois NAME)."""
+    return await _read("GET", f"discord/by-account/{player_path(username)}/")
+
+
+async def discord_linked() -> SiteReply:
+    """{"accounts": [{"username", "discord_user_id"}, …]}: every linked
+    account a lookup by name would show (the replay feed)."""
+    return await _read("GET", "discord/linked/")
+
+
+async def discord_connect(discord_user_id: int, code: str, discord_name: str) -> SiteReply:
+    body = {"discord_user_id": str(int(discord_user_id)), "code": code, "discord_name": discord_name}
+    return await _read("POST", "discord/connect/", body=body)
+
+
+async def discord_switch(discord_user_id: int, username: str) -> SiteReply:
+    return await _read("POST", f"discord/{int(discord_user_id)}/switch/", body={"username": username})
+
+
+async def discord_equip(discord_user_id: int, skin_id: int, slot: int | None = None) -> SiteReply:
+    body = {"skin_id": int(skin_id)}
+    if slot is not None:
+        body["slot"] = int(slot)
+    return await _read("POST", f"discord/{int(discord_user_id)}/equip/", body=body, timeout=EQUIP_TIMEOUT)

@@ -246,13 +246,14 @@ class Economy(commands.Cog):
 
         data = await get_or_create_user(target.id)
         progress = await get_rank_progress(target.id, claim=own)
-        linked = await accounts.accounts_of(target.id)
+        linked = await accounts.accounts_of(target.id, viewer=interaction.user.id)
         pool = await get_pool()
         async with pool.acquire() as conn:
             place, total = await leaderboard_place(conn, target.id)
             skins = await conn.fetchval("SELECT COUNT(*) FROM skins WHERE submitter_id=$1", target.id)
 
-        bonk_name = linked[0]["bonk_username"] if linked else None
+        main = next((row for row in linked if row["is_main"]), linked[0] if linked else None)
+        bonk_name = main["bonk_username"] if main else None
         level = await bonk_level(bonk_name)
 
         rank = f"{progress.rank.title} · Tier {progress.tier}"

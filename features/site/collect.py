@@ -21,6 +21,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from features.accounts import service as accounts
+from features.accounts.embeds import HOW_TO_LINK
 from services import bonkverse_client as site
 from utils.ui import MUTED, SUCCESS, card, problem, refuse, send
 
@@ -43,10 +44,7 @@ COLLECT_ERRORS = {
     "unauthorized": "BonxBot isn't connected to bonkverse.io right now. Let a staff member know.",
 }
 SITE_DOWN = "bonkverse.io isn't answering right now. Try again in a minute."
-NOT_LINKED = (
-    "Your collection lives on your bonk.io account, so link it first: run `/link` with your "
-    "bonk.io username. It takes about a minute."
-)
+NOT_LINKED = f"Your collection lives on your bonk.io account, so link it first. {HOW_TO_LINK}"
 
 
 @dataclass(frozen=True)
@@ -120,7 +118,10 @@ def collected_card(data: dict, bonk_name: str) -> discord.Embed:
 
 async def add(discord_user_id: int, ref: SkinRef) -> tuple[bool, discord.Embed]:
     """(worked, reply) for adding one skin to this member's collection."""
-    bonk_name = await accounts.main_account(discord_user_id)
+    try:
+        bonk_name = await accounts.discord_account(discord_user_id)
+    except accounts.AccountsUnavailable:  # @mentions don't go through utils/errors.py
+        return False, problem(SITE_DOWN, "Couldn't add that skin")
     if not bonk_name:
         return False, problem(NOT_LINKED, "Link your bonk.io account first")
     reply = await site.collect(bonk_name, discord_user_id, link=ref.link, skin_id=ref.skin_id)

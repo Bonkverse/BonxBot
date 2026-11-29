@@ -60,7 +60,7 @@ def test_parse_one(given, ref):
 def linked(monkeypatch):
     calls = []
 
-    async def main_account(discord_id):
+    async def discord_account(discord_id):
         return "The Saucy Tulip" if discord_id == 1 else None
 
     async def fake_collect(bonk_username, discord_user_id, *, link=None, skin_id=None):
@@ -72,7 +72,7 @@ def linked(monkeypatch):
             "collection_size": 3, "collection_url": "https://bonkverse.io/my-profile/",
         })
 
-    monkeypatch.setattr(collect.accounts, "main_account", main_account)
+    monkeypatch.setattr(collect.accounts, "discord_account", discord_account)
     monkeypatch.setattr(site, "collect", fake_collect)
     return calls
 

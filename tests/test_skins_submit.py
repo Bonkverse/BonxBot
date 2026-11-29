@@ -100,7 +100,7 @@ def make_view(loop, author="Somepoop", mine=("The Saucy Tulip",)):
 
 
 def test_not_linked_is_told_to_link_privately(loop, monkeypatch):
-    async def none(discord_id):
+    async def none(discord_id, *, viewer):
         return []
 
     monkeypatch.setattr(accounts, "accounts_of", none)
@@ -112,7 +112,7 @@ def test_not_linked_is_told_to_link_privately(loop, monkeypatch):
     sent = interaction.response.sent
     assert sent["ephemeral"] is True
     assert sent["embed"].title == "🔗 Link your bonk.io account first"
-    assert "`/link`" in sent["embed"].description
+    assert "`/connect`" in sent["embed"].description
     assert interaction.response.deferred is False  # BonkLeagues never fetched
 
 

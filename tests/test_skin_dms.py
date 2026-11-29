@@ -10,7 +10,7 @@ from features.economy import cards as economy_cards
 from features.economy import commands as economy
 from features.skins import notify
 from services import bonkverse_client as site
-from tests.test_accounts_service import TULIP, URL, _sql, fresh_db  # noqa: F401
+from tests.test_accounts_legacy import TULIP, URL, _sql, fresh_db  # noqa: F401
 
 NOW = datetime(2026, 11, 18, 12, 0)  # noqa: DTZ001 - the database stores naive UTC
 

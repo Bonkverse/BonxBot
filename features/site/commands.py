@@ -161,7 +161,10 @@ class Site(commands.Cog):
         if not reply.ok:
             await refuse(interaction, cards.site_problem(reply.error, name=username.strip()))
             return
-        owner = await accounts.owner_of(reply.data["username"])
+        try:
+            owner = await accounts.owner_of(reply.data["username"])
+        except accounts.AccountsUnavailable:
+            owner = None  # still show the player, without their Discord
         discord_id = owner["discord_user_id"] if owner else None
         await send(interaction, cards.player_card(reply.data, discord_id))
 

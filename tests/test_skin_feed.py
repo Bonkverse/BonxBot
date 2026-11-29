@@ -7,7 +7,7 @@ import pytest
 
 from features.site import feed
 from services import bonkverse_client as site
-from tests.test_accounts_service import URL, _sql, fresh_db  # noqa: F401
+from tests.test_accounts_legacy import URL, _sql, fresh_db  # noqa: F401
 
 
 def skin(i, source="website"):

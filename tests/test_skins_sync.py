@@ -7,7 +7,7 @@ import pytest
 
 from features.skins import bonkverse_sync
 from services import bonkverse_client
-from tests.test_accounts_service import TULIP, URL, _sql, fresh_db  # noqa: F401
+from tests.test_accounts_legacy import TULIP, URL, _sql, fresh_db  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to run database tests")
 

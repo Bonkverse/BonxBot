@@ -84,7 +84,10 @@ async def prepare(discord_user_id: int, ref: SkinRef) -> Pending | discord.Embed
     """Everything needed to upload, or the problem embed explaining why not."""
     if ref.link is None:
         return problem(NEEDS_BL_LINK, "Not a BonkLeagues link")
-    rows = await accounts.accounts_of(discord_user_id)
+    try:
+        rows = await accounts.accounts_of(discord_user_id, viewer=discord_user_id)
+    except accounts.AccountsUnavailable:  # @mentions don't go through utils/errors.py
+        return problem(SITE_DOWN, "Couldn't upload that skin")
     if not rows:
         return problem(NOT_LINKED.replace("Your collection lives", "Uploads are recorded"), NOT_LINKED_TITLE)
     data = await fetch_skin_data(ref.link)

@@ -134,13 +134,13 @@ async def whose(interaction: discord.Interaction, member, player: str | None) ->
     if player and player.strip():
         return [player.strip()], f"Replays with {player.strip()}"
     target = member or interaction.user
-    rows = await accounts.accounts_of(target.id)
+    rows = await accounts.accounts_of(target.id, viewer=interaction.user.id)
     names = [r["bonk_username"] for r in rows]
     if names:
         title = "Your replays" if target.id == interaction.user.id else f"{target.display_name}'s replays"
         return names, title
     if target.id == interaction.user.id:
-        return "Link your bonk.io account with `/link` to find your replays, or search for a `player`."
+        return "Link your bonk.io account with `/connect` to find your replays, or search for a `player`."
     return f"{target.mention} hasn't linked a bonk.io account. Try searching their bonk.io name as `player`."
 
 
