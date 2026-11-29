@@ -99,7 +99,7 @@ def test_profile_hints_only_on_your_own():
     mine = cards.profile_card(profile(bonk_name=None, alts=0, region=None))
     theirs = cards.profile_card(profile(bonk_name=None, alts=0, region=None, own=False))
 
-    assert "/link" in mine.description and "/link" not in theirs.description
+    assert "/connect" in mine.description and "/connect" not in theirs.description
     assert fields(mine)["🌍 Region"] == "Pick one with `/join_region`."
     assert fields(theirs)["🌍 Region"] == "Unaligned"
 

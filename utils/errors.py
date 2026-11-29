@@ -1,5 +1,5 @@
 """What a slash command says when it can't run: on cooldown, missing a
-permission, or crashed. Registered on the command tree in bot.py, so it
+permission, bonkverse.io not answering about linked accounts, or crashed. Registered on the command tree in bot.py, so it
 covers every command; without it Discord just shows "This interaction failed".
 
 A command can set its own cooldown line with
@@ -13,6 +13,7 @@ import logging
 import discord
 from discord import app_commands
 
+from features.accounts.service import AccountsUnavailable
 from utils.ui import refuse
 
 logger = logging.getLogger(__name__)
@@ -23,8 +24,17 @@ CRASHED = (
 )
 
 
+SITE_DOWN = "bonkverse.io isn't answering right now, so I can't check linked accounts. Try again in a minute."
+
+
+def _site_down(error: app_commands.AppCommandError) -> bool:
+    return isinstance(getattr(error, "original", None), AccountsUnavailable)
+
+
 def explain(interaction: discord.Interaction, error: app_commands.AppCommandError) -> tuple[str, str]:
     """(title, text) for the private reply."""
+    if _site_down(error):
+        return "bonkverse.io is down", SITE_DOWN
     if isinstance(error, app_commands.CommandOnCooldown):
         command = interaction.command
         lead = (command.extras.get("cooldown") if command else None) or "Slow down a little."
@@ -37,7 +47,10 @@ def explain(interaction: discord.Interaction, error: app_commands.AppCommandErro
 async def on_app_command_error(
     interaction: discord.Interaction, error: app_commands.AppCommandError
 ) -> None:
-    if not isinstance(error, (app_commands.CommandOnCooldown, app_commands.CheckFailure)):
+    if _site_down(error):
+        name = interaction.command.qualified_name if interaction.command else "?"
+        logger.warning("/%s: bonkverse.io didn't answer about accounts", name)
+    elif not isinstance(error, (app_commands.CommandOnCooldown, app_commands.CheckFailure)):
         name = interaction.command.qualified_name if interaction.command else "?"
         logger.error("/%s failed", name, exc_info=error)
     title, text = explain(interaction, error)

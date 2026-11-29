@@ -3,7 +3,7 @@
 Owns: polling the replay video service for new replays with any linked
 bonk.io account in them (POST /replays/with), posting each as a video with
 who played, remembering where it got to, and a cap so a busy evening doesn't
-flood the channel. Linked accounts are read fresh every poll, so a new /link
+flood the channel. Linked accounts are read fresh every poll, so a new /connect
 is picked up on its own.
 Does not own: linking (features/accounts), rendering or the archive
 (services/replay_renderer.py).
@@ -24,6 +24,7 @@ import time
 import discord
 
 from db.pool import get_pool
+from features.accounts import service as accounts
 from services import replay_renderer as renderer
 
 from .commands import video_post
@@ -62,14 +63,6 @@ class HourlyCap:
 
 
 # --- linked accounts --------------------------------------------------------------
-
-
-async def linked_accounts() -> dict[str, int]:
-    """Every linked bonk.io name (lowercase) -> its Discord member."""
-    pool = await get_pool()
-    async with pool.acquire() as conn:
-        rows = await conn.fetch("SELECT bonk_username, discord_user_id FROM discord_bonk_accounts")
-    return {r["bonk_username"].casefold(): int(r["discord_user_id"]) for r in rows}
 
 
 def who_played(replay: dict, linked: dict[str, int]) -> str:
@@ -115,7 +108,11 @@ async def save_after(cursor: dict) -> None:
 
 async def tick(channel, cap: HourlyCap) -> int:
     """Post what's new; returns how many replays were posted."""
-    linked = await linked_accounts()
+    try:
+        linked = await accounts.linked_accounts()
+    except accounts.AccountsUnavailable as e:
+        logger.warning("replay feed: bonkverse.io didn't list linked accounts: %s", e)
+        return 0
     after = await load_after()
     reply = await renderer.replays_with(sorted(linked), after, PER_POLL)
     if not reply.ok:

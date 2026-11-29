@@ -8,7 +8,7 @@ from discord.ui import Button, Modal, Select, TextInput
 
 from db.pool import get_pool
 from features.accounts import service as accounts
-from features.accounts.embeds import account_embed
+from features.accounts.embeds import HOW_TO_LINK, account_embed
 from services.skin_fetcher import fetch_skin_data
 from utils.ui import OwnedView, problem, refuse
 
@@ -68,7 +68,7 @@ class SubmitPreviewView(OwnedView):
         super().__init__(user_id, timeout=300)
         self.skin_data = skin_data
         self.user_id = user_id
-        self.my_accounts = my_accounts  # linked bonk.io names, main first
+        self.my_accounts = my_accounts  # linked bonk.io names, the one Discord uses first
         self.chosen = my_accounts[0]
         self.made_it = None  # the answer to "Did you make this?", once asked
         self.submit_callback = submit_callback
@@ -194,16 +194,15 @@ class Skins(commands.Cog):
         description="Submit a skin from its BonkLeagues link for tier votes and bonkverse.io"
     )
     async def submit_skin(self, interaction: discord.Interaction, link: str):
-        rows = await accounts.accounts_of(interaction.user.id)
+        rows = await accounts.accounts_of(interaction.user.id, viewer=interaction.user.id)
         if not rows:
             embed = account_embed(
                 "🔗 Link your bonk.io account first",
-                "Skins are credited to your bonk.io account, so link it before submitting: "
-                "run `/link` with your bonk.io username.",
+                f"Skins are credited to your bonk.io account, so link it before submitting. {HOW_TO_LINK}",
             )
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
-        my_accounts = [row["bonk_username"] for row in rows]  # main first
+        my_accounts = [row["bonk_username"] for row in rows]  # the account Discord uses first
 
         link = link.strip()
         if await _already_submitted(link):

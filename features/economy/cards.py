@@ -112,7 +112,7 @@ def profile_card(p: Profile) -> discord.Embed:
         level = f" · Level {p.level}" if p.level is not None else ""
         identity = f"🎮 bonk.io: **{p.bonk_name}**{level}{alts}"
     elif p.own:
-        identity = "🎮 No bonk.io account linked yet. Use `/link`."
+        identity = "🎮 No bonk.io account linked yet. Link one with `/connect`."
     else:
         identity = "🎮 No bonk.io account linked"
 

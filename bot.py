@@ -10,7 +10,6 @@ from features.skins.voting import VoteView
 from features.skins.bonkverse_sync import ensure_schema
 from features.economy.service import ensure_economy_schema
 from features.accounts.service import ensure_accounts_schema
-from features.accounts.verify import start_link_checker
 from features.skins import notify as skin_notify
 from features.site.collect import message_content_enabled
 from features.site.feed import FeedCollect, start_skin_feed
@@ -36,7 +35,7 @@ async def on_ready():
     await ensure_economy_schema()  # adds the daily-streak column to `users` if missing
 
     await ensure_region_schema()
-    await ensure_accounts_schema()  # linked bonk.io accounts (LevelBot's table + claims)
+    await ensure_accounts_schema()  # the old links table, until it's imported into bonkverse.io
     await skin_notify.ensure_schema()  # users.skin_dms (opt-out for skin DMs)
     skin_notify.attach(bot)
 
@@ -76,7 +75,6 @@ async def on_ready():
 
     print("🚀 Starting skins poller...")
     bot.loop.create_task(start_poller(bot))
-    bot.loop.create_task(start_link_checker(bot))  # /link friend-request checks
     bot.add_dynamic_items(FeedCollect)  # ⭐ under #skin-feed posts, across restarts
     bot.loop.create_task(start_skin_feed(bot))  # off unless SKIN_FEED_CHANNEL_ID is set
     bot.loop.create_task(start_replay_feed(bot))  # off unless REPLAY_FEED_CHANNEL_ID is set
