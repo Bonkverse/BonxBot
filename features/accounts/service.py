@@ -1,12 +1,9 @@
 """Which bonk.io accounts belong to which Discord member: the one place the
 rest of BonxBot asks.
 
-Owns: choosing where the answer comes from, and its shape.
-- With BONKVERSE_ACCOUNTS=1, it comes from bonkverse.io (RFC-0003 phase 7):
-  people link there with a code from Settings and /connect, and the site
-  decides who sees which alt and which account Discord uses (/switch).
-- Otherwise it comes from BonxBot's old table (legacy.py). That only covers
-  the gap between deploying this and importing the table into the site.
+Owns: asking bonkverse.io (RFC-0003 phase 7) and the shape of the answer.
+People link there with a code from Settings and /connect; the site decides
+who sees which alt and which account Discord uses (/switch).
 Does not own: the site's rules, which come back as they are, or the
 replies (commands.py).
 
@@ -20,21 +17,12 @@ than answering "not linked"; utils/errors.py turns that into a reply.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 
-from features.accounts import legacy
 from services import bonkverse_client as site
-
-ensure_accounts_schema = legacy.ensure_accounts_schema  # the old table, until it's deleted
-
 
 class AccountsUnavailable(Exception):
     """bonkverse.io didn't answer a question about linked accounts."""
-
-
-def uses_site() -> bool:
-    return os.getenv("BONKVERSE_ACCOUNTS", "").strip() == "1"
 
 
 def _unavailable(reply: site.SiteReply) -> AccountsUnavailable:
@@ -50,8 +38,6 @@ async def accounts_of(discord_user_id: int, *, viewer: int) -> list[dict]:
     Someone looking at their own accounts sees all of them and which one
     Discord uses; others see the main, plus the rest only when the group
     shows them on Bonkverse ("Also plays as…")."""
-    if not uses_site():
-        return await legacy.accounts_of(discord_user_id)
     reply = await site.discord_person(discord_user_id, viewer)
     if reply.error == "not_linked":
         return []
@@ -82,8 +68,6 @@ async def discord_account(discord_user_id: int) -> str | None:
 async def owner_of(bonk_username: str) -> dict | None:
     """{"discord_user_id": int, "bonk_username": str} for this bonk.io name,
     or None. On the site a hidden alt looks the same as no link."""
-    if not uses_site():
-        return await legacy.owner_of(bonk_username)
     reply = await site.discord_by_account(bonk_username)
     if reply.error == "not_linked":
         return None
@@ -98,8 +82,6 @@ async def owner_of(bonk_username: str) -> dict | None:
 async def linked_accounts() -> dict[str, int]:
     """Every linked bonk.io name anyone may see (casefolded) -> its Discord
     user. For the replay feed."""
-    if not uses_site():
-        return await legacy.linked_accounts()
     reply = await site.discord_linked()
     if not reply.ok:
         raise _unavailable(reply)
@@ -115,7 +97,7 @@ async def linked_accounts() -> dict[str, int]:
 @dataclass(frozen=True)
 class Outcome:
     """What a /connect, /switch or /equip did: `data` from the site, or `error`
-    (the site's code, "unreachable", or "not_ready" before the switch-over)."""
+    (the site's code, or "unreachable")."""
 
     data: dict | None = None
     error: str | None = None
@@ -133,14 +115,9 @@ def _outcome(reply: site.SiteReply) -> Outcome:
     return Outcome(error=reply.error, retry_after=reply.retry_after, account=reply.account)
 
 
-NOT_READY = Outcome(error="not_ready")
-
-
 async def connect(discord_user_id: int, code: str, discord_name: str) -> Outcome:
     """Link this member to the Bonkverse person whose Settings made `code`.
     `data` is the member's accounts, as discord_person returns them."""
-    if not uses_site():
-        return NOT_READY
     return _outcome(await site.discord_connect(discord_user_id, code, discord_name))
 
 
@@ -152,19 +129,10 @@ def rows_of(outcome: Outcome) -> list[dict]:
 async def switch(discord_user_id: int, bonk_username: str) -> Outcome:
     """Act as another of the member's accounts on Discord. `data["active"]`
     is its spelling."""
-    if not uses_site():
-        return NOT_READY
     return _outcome(await site.discord_switch(discord_user_id, bonk_username))
 
 
 async def equip(discord_user_id: int, skin_id: int, slot: int | None = None) -> Outcome:
     """Wear a Bonkverse skin on bonk.io, on the account Discord uses."""
-    if not uses_site():
-        return NOT_READY
     return _outcome(await site.discord_equip(discord_user_id, skin_id, slot))
 
-
-# The old table's /setmain and /unlink, until the switch-over. On the site
-# these are in Settings (commands.py points there).
-set_main = legacy.set_main
-unlink = legacy.unlink

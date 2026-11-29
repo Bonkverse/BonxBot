@@ -103,7 +103,8 @@ CREATE TABLE region_titles (
     week_start TIMESTAMP
 );
 
--- The old linked bonk.io accounts table (discord_bonk_accounts) is created and
--- upgraded on start by features/accounts/legacy.py. Links live on bonkverse.io
--- once BONKVERSE_ACCOUNTS=1; the site imports this table first. link_claims
--- (friend-request /link) is no longer used and can be dropped.
+-- Linked bonk.io accounts live on bonkverse.io (RFC-0003 phase 7), not here.
+-- The old tables were imported into the site on 2026-11-28 and nothing uses
+-- them any more. Drop them whenever you like (keep a backup if you want one):
+--   DROP TABLE IF EXISTS link_claims;
+--   DROP TABLE IF EXISTS discord_bonk_accounts;
