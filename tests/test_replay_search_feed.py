@@ -12,7 +12,7 @@ from aiohttp import web
 from features.replays import feed, search
 from services import replay_renderer as renderer
 from services import replay_site as site
-from tests.test_accounts_legacy import URL, _sql, fresh_db  # noqa: F401
+from tests.pg import URL, _sql, fresh_db  # noqa: F401
 
 ROW = {
     "id": "1234567", "cycle": 6, "mapid": "77", "mapname": "Simple 1v1", "mode": "ard",
@@ -265,14 +265,11 @@ def test_feed_starts_from_now_then_posts_and_moves_on(monkeypatch):
 
     monkeypatch.setattr(renderer, "replays_with", replays_with)
     monkeypatch.setattr(feed, "video_post", video_post)
+    linked_on_the_site(monkeypatch, {"the saucy tulip": 42})
     channel = FakeChannel()
     cap = feed.HourlyCap(10)
 
     async def go():
-        await _sql(
-            "CREATE TABLE discord_bonk_accounts (discord_user_id BIGINT, bonk_username TEXT, is_main BOOLEAN)"
-        )
-        await _sql("INSERT INTO discord_bonk_accounts VALUES (42, 'The Saucy Tulip', TRUE)")
         await feed.ensure_schema()
         first = await feed.tick(channel, cap)
         second = await feed.tick(channel, cap)
@@ -288,6 +285,13 @@ def test_feed_starts_from_now_then_posts_and_moves_on(monkeypatch):
     assert channel.posts[0]["allowed_mentions"].users is False  # never pings
 
 
+def linked_on_the_site(monkeypatch, linked):
+    async def linked_accounts():
+        return linked
+
+    monkeypatch.setattr(feed.accounts, "linked_accounts", linked_accounts)
+
+
 @pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to run database tests")
 def test_feed_cap_skips_extra_replays_and_moves_past_them(monkeypatch):
     async def replays_with(names, after, limit=3):
@@ -298,10 +302,10 @@ def test_feed_cap_skips_extra_replays_and_moves_past_them(monkeypatch):
 
     monkeypatch.setattr(renderer, "replays_with", replays_with)
     monkeypatch.setattr(feed, "video_post", video_post)
+    linked_on_the_site(monkeypatch, {})
     channel = FakeChannel()
 
     async def go():
-        await _sql("CREATE TABLE discord_bonk_accounts (discord_user_id BIGINT, bonk_username TEXT)")
         await feed.ensure_schema()
         await feed.save_after({"cycle": 6, "id": "1"})
         posted = await feed.tick(channel, feed.HourlyCap(1))

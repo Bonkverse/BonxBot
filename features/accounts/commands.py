@@ -24,7 +24,6 @@ from features.accounts.embeds import HOW_TO_LINK, SETTINGS_URL, SUCCESS, account
 from utils.ui import send
 
 SITE_DOWN = "bonkverse.io isn't answering right now. Try again in a minute."
-NOT_READY = "Linking through bonkverse.io isn't switched on yet. Check back soon."
 
 CONNECT_PROBLEMS = {
     "invalid_code": "That code doesn't match. Copy it again from Settings on bonkverse.io.",
@@ -48,8 +47,6 @@ async def _reply(interaction: discord.Interaction, embed: discord.Embed, *, priv
 
 
 def _site_problem(error: str | None, problems: dict[str, str] | None = None) -> str:
-    if error == "not_ready":
-        return NOT_READY
     if error == "not_linked":
         return f"You haven't linked a bonk.io account. {HOW_TO_LINK}"
     if error == "not_your_account":
@@ -112,14 +109,12 @@ class Accounts(commands.Cog):
     async def accounts(self, interaction: discord.Interaction):
         rows = await service.accounts_of(interaction.user.id, viewer=interaction.user.id)
         if not rows:
-            text = f"None linked yet. {HOW_TO_LINK}" if service.uses_site() else "None linked yet."
-            await _reply(interaction, account_embed("🔗 Your bonk.io accounts", text))
+            await _reply(interaction, account_embed("🔗 Your bonk.io accounts", f"None linked yet. {HOW_TO_LINK}"))
             return
         embed = account_embed(
-            "🔗 Your bonk.io accounts", _account_lines(rows, show_active=service.uses_site() and len(rows) > 1)
+            "🔗 Your bonk.io accounts", _account_lines(rows, show_active=len(rows) > 1)
         )
-        if service.uses_site():
-            embed.set_footer(text="Pick the one Discord uses with /switch. Add or remove accounts in Settings on bonkverse.io.")
+        embed.set_footer(text="Pick the one Discord uses with /switch. Add or remove accounts in Settings on bonkverse.io.")
         await _reply(interaction, embed)
 
     @app_commands.command(name="switch", description="Choose which of your accounts Discord uses")
@@ -162,28 +157,12 @@ class Accounts(commands.Cog):
     @app_commands.command(name="setmain", description="Choose your main account (on bonkverse.io)")
     @app_commands.describe(bonk_username="One of your linked accounts")
     async def setmain(self, interaction: discord.Interaction, bonk_username: str):
-        if service.uses_site():
-            await _reply(interaction, _points_to_settings("Choose your main account"), private=True)
-            return
-        name = await service.set_main(interaction.user.id, bonk_username)
-        if name:
-            embed = account_embed("⭐ Main account", f"**{name}** is now your main account.", SUCCESS)
-        else:
-            embed = problem_embed(f"**{bonk_username}** isn't one of your linked accounts. See `/accounts`.")
-        await _reply(interaction, embed, private=not name)
+        await _reply(interaction, _points_to_settings("Choose your main account"), private=True)
 
     @app_commands.command(name="unlink", description="Remove a linked account (on bonkverse.io)")
     @app_commands.describe(bonk_username="One of your linked accounts")
     async def unlink(self, interaction: discord.Interaction, bonk_username: str):
-        if service.uses_site():
-            await _reply(interaction, _points_to_settings("Remove an account, or unlink Discord,"), private=True)
-            return
-        name = await service.unlink(interaction.user.id, bonk_username)
-        if name:
-            embed = account_embed("Unlinked", f"**{name}** is no longer linked to you.", SUCCESS)
-        else:
-            embed = problem_embed(f"**{bonk_username}** isn't one of your linked accounts. See `/accounts`.")
-        await _reply(interaction, embed, private=not name)
+        await _reply(interaction, _points_to_settings("Remove an account, or unlink Discord,"), private=True)
 
     @switch.autocomplete("bonk_username")
     @setmain.autocomplete("bonk_username")

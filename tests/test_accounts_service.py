@@ -1,5 +1,4 @@
-"""Linked accounts read from bonkverse.io (features/accounts/service.py with
-BONKVERSE_ACCOUNTS=1), against a tiny local stand-in for the site's
+"""Linked accounts read from bonkverse.io (features/accounts/service.py), against a tiny local stand-in for the site's
 /api/bot/discord/ endpoints. No database needed."""
 
 import asyncio
@@ -32,11 +31,6 @@ def with_site(monkeypatch, routes, steps):
             await runner.cleanup()
 
     return asyncio.run(run())
-
-
-@pytest.fixture(autouse=True)
-def on_site(monkeypatch):
-    monkeypatch.setenv("BONKVERSE_ACCOUNTS", "1")
 
 
 def _ok(data):
@@ -166,21 +160,3 @@ def test_connect_switch_and_equip_send_what_the_site_expects(monkeypatch):
     assert service.rows_of(connected) == [{"bonk_username": "Main", "is_main": True, "is_active": True}]
     assert switched.data == {"active": "Alt"}
     assert (equipped.ok, equipped.error, equipped.retry_after) == (False, "rate_limited", 12)
-
-
-def test_nothing_goes_to_the_site_before_the_switch_over(monkeypatch):
-    monkeypatch.delenv("BONKVERSE_ACCOUNTS")
-
-    async def never(*args, **kwargs):
-        raise AssertionError("called the site")
-
-    monkeypatch.setattr(site, "_read", never)
-
-    async def steps():
-        return (
-            await service.connect(TULIP, "abcd-2345", "tulip_d"),
-            await service.switch(TULIP, "alt"),
-            await service.equip(TULIP, 77),
-        )
-
-    assert all(outcome.error == "not_ready" for outcome in asyncio.run(steps()))

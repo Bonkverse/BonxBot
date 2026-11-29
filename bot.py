@@ -9,7 +9,6 @@ from features.skins.poller import start_poller
 from features.skins.voting import VoteView
 from features.skins.bonkverse_sync import ensure_schema
 from features.economy.service import ensure_economy_schema
-from features.accounts.service import ensure_accounts_schema
 from features.skins import notify as skin_notify
 from features.site.collect import message_content_enabled
 from features.site.feed import FeedCollect, start_skin_feed
@@ -35,7 +34,6 @@ async def on_ready():
     await ensure_economy_schema()  # adds the daily-streak column to `users` if missing
 
     await ensure_region_schema()
-    await ensure_accounts_schema()  # the old links table, until it's imported into bonkverse.io
     await skin_notify.ensure_schema()  # users.skin_dms (opt-out for skin DMs)
     skin_notify.attach(bot)
 
